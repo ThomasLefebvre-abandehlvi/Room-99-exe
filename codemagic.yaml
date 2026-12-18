@@ -1,0 +1,64 @@
+
+workflows:
+  room99-macos-universal:
+    name: ROOM 99 macOS Universal
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      node: 20
+
+    scripts:
+      - name: Check build environment
+        script: |
+          node --version
+          npm --version
+          uname -m
+
+      - name: Build Universal macOS application
+        script: |
+          set -e
+
+          npx --yes nativefier@52.0.0 \
+            "https://room99-eight.vercel.app/" \
+            --name "Room 99 - The Vault" \
+            --platform darwin \
+            --arch universal \
+            out
+
+      - name: Verify Universal architecture
+        script: |
+          set -e
+
+          APP_PATH="$(find out -type d -name '*.app' -print -quit)"
+
+          if [ -z "$APP_PATH" ]; then
+            echo "ERROR: macOS application not found."
+            exit 1
+          fi
+
+          EXECUTABLE=$(/usr/libexec/PlistBuddy \
+            -c 'Print :CFBundleExecutable' \
+            "$APP_PATH/Contents/Info.plist")
+
+          ARCHS=$(lipo -archs "$APP_PATH/Contents/MacOS/$EXECUTABLE")
+
+          echo "Detected architectures: $ARCHS"
+
+          echo "$ARCHS" | grep -q x86_64
+          echo "$ARCHS" | grep -q arm64
+
+          echo "Universal architecture verified!"
+
+      - name: Package macOS application
+        script: |
+          set -e
+
+          APP_PATH="$(find out -type d -name '*.app' -print -quit)"
+
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$APP_PATH" \
+            Room99-macOS-Universal.zip
+
+    artifacts:
+      - Room99-macOS-Universal.zip
