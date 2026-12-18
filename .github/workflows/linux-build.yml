@@ -1,0 +1,39 @@
+
+name: ROOM 99 Linux Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build Linux application
+        run: |
+          npx --yes nativefier@52.0.0 \
+            "https://room99-eight.vercel.app/" \
+            --name "Room 99 - The Vault" \
+            --platform linux \
+            --arch x64 \
+            out
+
+      - name: Package application
+        run: |
+          APP_DIR="$(find out -mindepth 1 -maxdepth 1 -type d -print -quit)"
+          test -n "$APP_DIR"
+          zip -r Room99-Linux-x64.zip "$APP_DIR"
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROOM99-Linux-x64
+          path: Room99-Linux-x64.zip
